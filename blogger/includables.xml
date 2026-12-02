@@ -33,7 +33,11 @@
   </b:includable>
   <b:includable id='postFull' var='post'>
     <article class='one' expr:data-title='data:post.title'>
-      <a class='back' expr:href='data:blog.homepageUrl'>← Към всички</a>
+      <nav class='postnav'>
+        <b:if cond='data:olderPageUrl'><a class='back' expr:href='data:olderPageUrl'>← Предишна</a></b:if>
+        <a class='back' expr:href='data:blog.homepageUrl'>Към всички</a>
+        <b:if cond='data:newerPageUrl'><a class='back' expr:href='data:newerPageUrl'>Следваща →</a></b:if>
+      </nav>
       <h2 class='t'><data:post.title/></h2>
       <div class='meta'><data:post.date/> · <span class='by'><data:post.author.name/></span></div>
       <b:if cond='data:post.labels'>
