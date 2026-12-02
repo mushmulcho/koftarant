@@ -26,6 +26,21 @@ header{position:relative}
 .themes li button:hover{background:var(--line)}
 .themes li button[aria-checked=true]{color:var(--accent)}
 .themes li button[aria-checked=true]::after{content:" ✓"}
+/* archive by year, under the campaigns: year → month → posts, like the old blog's archive */
+.archive{margin-top:1.6rem}
+.archive details summary{list-style:none}
+.archive details summary::-webkit-details-marker{display:none}
+/* the themes style every ".camps summary" as the box title: undo that for years and months */
+.archive .yr>summary,.archive .mo>summary{letter-spacing:normal;border-bottom:0;text-transform:none}
+.archive .yr>summary{cursor:pointer;flex-direction:row;justify-content:flex-start;align-items:baseline;padding:.5rem .6rem;border-bottom:1px solid var(--line);color:var(--ink)}
+.archive .yr>summary small{margin:0 0 0 auto}
+.archive .yr>summary::before,.archive .mo>summary::before{content:"▸ ";color:var(--accent)}
+.archive .yr[open]>summary::before,.archive .mo[open]>summary::before{content:"▾ "}
+.archive .mo>summary{cursor:pointer;padding:.4rem .6rem .4rem 1.2rem;color:var(--ink);font-size:.8rem;font-weight:400}
+.archive .mo>summary:hover{background:var(--panel)}
+.archive .mo>summary small{color:var(--dim)}
+.archive .ap{display:block;padding:.3rem .6rem .3rem 2.4rem;color:var(--dim);font-size:.8rem;line-height:1.35;text-decoration:none}
+.archive .ap:hover{color:var(--accent);background:var(--panel)}
 </style>
 </head>
 <body>
@@ -111,12 +126,29 @@ function highlight(t,words){
   return out+esc(t.slice(pos));
 }
 
+// Archive by year, then month, newest first (like the old blog). What is open stays open between pages.
+const archOpen=new Set();
+function archiveHtml(){
+  const by={};
+  POSTS.forEach(p=>{const y=p.published.slice(0,4),m=p.published.slice(0,7);((by[y]??={})[m]??=[]).push(p);});
+  const month=m=>new Date(m+'-15').toLocaleDateString('bg-BG',{month:'long'});
+  const open=k=>archOpen.has(k)?'open':'';
+  return `<details class="camps archive" data-k="archive" ${open('archive')}><summary>Архив по години</summary>`+
+    Object.keys(by).sort().reverse().map(y=>{const ms=by[y];const n=Object.values(ms).reduce((s,a)=>s+a.length,0);
+      return `<details class="yr" data-k="${y}" ${open(y)}><summary class="camp"><span>${y}</span><small>${n}</small></summary>`+
+        Object.keys(ms).sort().reverse().map(m=>`<details class="mo" data-k="${m}" ${open(m)}><summary>${month(m)} <small>(${ms[m].length})</small></summary>`+
+          ms[m].sort((a,b)=>b.published.localeCompare(a.published)).map(p=>`<a class="ap" href="#/p/${p.slug}">${esc(p.title||'(без заглавие)')}</a>`).join('')+
+        '</details>').join('')+'</details>';}).join('')+'</details>';
+}
+
 function renderList(){
   const campList=`<a class="camp ${state.camp===''?'on':''}" href="#/c/all"><span>Всички кампании</span><small>${POSTS.length} публикации</small></a>`+
     ORDER.map(i=>`<a class="camp ${state.camp===i?'on':''}" href="#/c/${i}"><span>${esc(CAMPS[i].name)}</span><small>${CAMPS[i].years} · ${CAMPS[i].n}</small></a>`).join('');
-  $('#app').innerHTML=`<div class="layout"><aside class="side"><details class="camps" ${innerWidth<900?'':'open'}><summary>Кампании</summary>${campList}</details></aside><div class="results"><div class="search">
+  $('#app').innerHTML=`<div class="layout"><aside class="side"><details class="camps" ${innerWidth<900?'':'open'}><summary>Кампании</summary>${campList}</details>${archiveHtml()}</aside><div class="results"><div class="search">
     <input id="q" type="search" placeholder="Търси име, място, NPC… (напр. Strahd, Шарн)" value="${esc(state.q)}" autocomplete="off">
   </div><div id="res"></div></div></div>`;
+  document.querySelectorAll('.archive, .archive details').forEach(d=>d.addEventListener('toggle',e=>{
+    e.stopPropagation(); archOpen[d.open?'add':'delete'](d.dataset.k);}));
   const q=$('#q');
   q.addEventListener('input',()=>{state.q=q.value;state.shown=30;renderResults();});
   renderResults();
