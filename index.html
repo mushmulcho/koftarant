@@ -128,7 +128,6 @@ function highlight(t,words){
 
 // Archive by year, then month, newest first (like the old blog). What is open stays open between pages.
 const archOpen=new Set();
-let campsOpen=innerWidth>=900;  // the campaigns box too: closed stays closed
 function archiveHtml(){
   const by={};
   POSTS.forEach(p=>{const y=p.published.slice(0,4),m=p.published.slice(0,7);((by[y]??={})[m]??=[]).push(p);});
@@ -145,12 +144,11 @@ function archiveHtml(){
 function renderList(){
   const campList=`<a class="camp ${state.camp===''?'on':''}" href="#/c/all"><span>Всички кампании</span><small>${POSTS.length} публикации</small></a>`+
     ORDER.map(i=>`<a class="camp ${state.camp===i?'on':''}" href="#/c/${i}"><span>${esc(CAMPS[i].name)}</span><small>${CAMPS[i].years} · ${CAMPS[i].n}</small></a>`).join('');
-  $('#app').innerHTML=`<div class="layout"><aside class="side"><details class="camps" id="camps" ${campsOpen?'open':''}><summary>Кампании</summary>${campList}</details>${archiveHtml()}</aside><div class="results"><div class="search">
+  $('#app').innerHTML=`<div class="layout"><aside class="side"><details class="camps" ${innerWidth<900?'':'open'}><summary>Кампании</summary>${campList}</details>${archiveHtml()}</aside><div class="results"><div class="search">
     <input id="q" type="search" placeholder="Търси име, място, NPC… (напр. Strahd, Шарн)" value="${esc(state.q)}" autocomplete="off">
   </div><div id="res"></div></div></div>`;
   document.querySelectorAll('.archive, .archive details').forEach(d=>d.addEventListener('toggle',e=>{
     e.stopPropagation(); archOpen[d.open?'add':'delete'](d.dataset.k);}));
-  $('#camps').addEventListener('toggle',e=>{campsOpen=e.target.open;});
   const q=$('#q');
   q.addEventListener('input',()=>{state.q=q.value;state.shown=30;renderResults();});
   renderResults();
