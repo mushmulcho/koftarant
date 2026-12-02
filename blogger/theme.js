@@ -93,13 +93,13 @@
               var link = (e.link || []).filter(function (l) { return l.rel === 'alternate'; })[0];
               if (link) posts.push({ t: e.title.$t || '(без заглавие)', d: e.published.$t, u: link.href });
             });
-            if (es.length === 150) page(start + 150); else draw(posts);
+            if (es.length === 150) page(start + 150); else drawArchive(posts);
           })
           .catch(function () { arch.querySelector('.arch-list').innerHTML = '<p class="wait">Архивът не се зареди.</p>'; filled = false; });
       };
       page(1);
     };
-    var draw = function (posts) {
+    var drawArchive = function (posts) {
       var by = {};
       posts.forEach(function (p) {
         var y = p.d.slice(0, 4), m = p.d.slice(0, 7);
