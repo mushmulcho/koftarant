@@ -15,10 +15,12 @@ import sys
 import time
 import urllib.request
 import urllib.error
+from datetime import datetime
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG = json.load(open(os.path.join(ROOT, "config.json"), encoding="utf-8"))
 BLOG = CONFIG["blog"].rstrip("/")
+SITE = CONFIG.get("site", "").rstrip("/")  # this website, where the images are copied
 DATA = os.path.join(ROOT, "data", "posts.json")
 IMG_DIR = os.path.join(ROOT, "images")
 UA = {"User-Agent": "Mozilla/5.0 (archive bot for our own blog)"}
@@ -35,6 +37,10 @@ EXT_IMG_RE = re.compile(r"(<img\b[^>]*?\ssrc=[\"'])(https?://[^\"']+)([\"'])", r
 FAILED_FILE = os.path.join(ROOT, "data", "failed-images.json")
 RETRY_AFTER = 30 * 24 * 3600
 FAILED = {}  # external image URL -> time of the last failed attempt
+# Image URL key -> saved file, for images whose file is named after another URL with the
+# same picture (a blog import moves every image to a new address: no second copy is saved).
+SAME_FILE = os.path.join(ROOT, "data", "same-images.json")
+CONTENTS = None  # sha1 of a saved file's bytes -> "images/<file>", filled on first download
 EXT = {"image/png": "png", "image/gif": "gif", "image/webp": "webp",
        "image/bmp": "bmp", "image/jpeg": "jpg", "image/svg+xml": "svg"}
 
@@ -84,6 +90,11 @@ def save_image(url, known, external=False):
     nightly run doesn't keep retrying them.
     """
     clean = url.replace("&amp;", "&")
+    # Posts imported into a new blog point to the copies on this site: use the file we have.
+    if SITE and clean.startswith(SITE + "images/"):
+        name = clean[len(SITE):]
+        if os.path.exists(os.path.join(ROOT, name)):
+            return name
     key = hashlib.sha1(clean.encode()).hexdigest()[:16]
     if key in known:
         return known[key]
@@ -106,10 +117,20 @@ def save_image(url, known, external=False):
             FAILED[clean] = int(time.time())
         return None
     FAILED.pop(clean, None)
+    global CONTENTS
+    if CONTENTS is None:
+        CONTENTS = {}
+        for f in sorted(os.listdir(IMG_DIR)):
+            with open(os.path.join(IMG_DIR, f), "rb") as fh:
+                CONTENTS.setdefault(hashlib.sha1(fh.read()).hexdigest(), "images/" + f)
+    digest = hashlib.sha1(body).hexdigest()
+    if digest in CONTENTS:
+        known[key] = CONTENTS[digest]
+        return known[key]
     name = f"{key}.{EXT.get(ctype.split(';')[0].strip(), 'jpg')}"
     with open(os.path.join(IMG_DIR, name), "wb") as fh:
         fh.write(body)
-    known[key] = "images/" + name
+    known[key] = CONTENTS[digest] = "images/" + name
     time.sleep(0.5)
     return known[key]
 
@@ -141,9 +162,21 @@ def main():
                 "html": (c.get("content") or c.get("summary") or {}).get("$t", ""),
             })
 
+    # The archive's copy of a post: by id, or after a move to a new blog (ids change on import)
+    # by the same date and title.
+    def when(x):
+        return round(datetime.fromisoformat(x["published"]).timestamp())
+
+    def same(p):
+        return when(p), p["title"].strip()
+    old_by_same = {same(p): p for p in old.values()}
+
     if os.path.exists(FAILED_FILE):
         FAILED.update(json.load(open(FAILED_FILE, encoding="utf-8")))
     known, missing, ext_missing = {}, 0, 0
+    if os.path.exists(SAME_FILE):
+        known.update((k, v) for k, v in json.load(open(SAME_FILE, encoding="utf-8")).items()
+                     if os.path.exists(os.path.join(ROOT, v)))
     current = {}
     for e in posts:
         pid = e["id"]["$t"]
@@ -167,16 +200,23 @@ def main():
 
         html = EXT_IMG_RE.sub(repl_ext, IMG_RE.sub(repl, html))
 
+        p = {"title": e["title"]["$t"], "published": e["published"]["$t"]}
+        was = old.get(pid) or old_by_same.get(same(p))
+        comments = by_post.get(pid, [])
+        if was:
+            # This repo is the backup: comments deleted from the blog (or lost in an import) stay.
+            have = {when(c) for c in comments}
+            comments = comments + [c for c in was["comments"] if when(c) not in have]
         current[pid] = {
             "id": pid,
-            "title": e["title"]["$t"],
-            "published": e["published"]["$t"],
+            **p,
             "updated": e["updated"]["$t"],
-            "author": e["author"][0]["name"]["$t"],
+            # Imported posts all belong to whoever imported them: keep the author the archive had.
+            "author": was["author"] if was else e["author"][0]["name"]["$t"],
             "labels": sorted(c["term"] for c in e.get("category", [])),
             "url": link(e),
             "html": html,
-            "comments": sorted(by_post.get(pid, []), key=lambda c: c["published"]),
+            "comments": sorted(comments, key=when),
         }
 
     # Keep posts that were deleted from the blog: this repo is the backup.
@@ -199,6 +239,8 @@ def main():
         fh.write(time.strftime("%Y-%m-%d %H:%M UTC\n", time.gmtime()))
     with open(FAILED_FILE, "w", encoding="utf-8") as fh:
         json.dump(FAILED, fh, indent=0)
+    with open(SAME_FILE, "w", encoding="utf-8") as fh:
+        json.dump({k: v for k, v in sorted(known.items()) if not v.startswith(f"images/{k}.")}, fh, indent=0)
     print(f"saved {len(all_posts)} posts, {len(known)} images, {missing} Blogger images "
           f"unreachable, {ext_missing} images on other websites unreachable")
 

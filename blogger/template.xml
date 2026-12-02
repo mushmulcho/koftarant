@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE html>
+<html b:css='false' b:defaultwidgetversion='2' b:layoutsVersion='3' b:responsive='true' b:templateVersion='1.0.0' expr:dir='data:blog.languageDirection' lang='bg' xmlns='http://www.w3.org/1999/xhtml' xmlns:b='http://www.google.com/2005/gml/b' xmlns:data='http://www.google.com/2005/gml/data' xmlns:expr='http://www.google.com/2005/gml/expr'>
+<head>
+<meta content='width=device-width, initial-scale=1' name='viewport'/>
+<title><data:view.title.escaped/></title>
+<b:if cond='data:view.isSingleItem'>
+<b:include data='blog' name='all-head-content'/>
+<b:else/>
+<!-- Home, campaign and search pages: a fixed picture for link previews (Messenger, Facebook…),
+     instead of Blogger's pick, which is whatever image the newest post has. -->
+<meta content='text/html; charset=UTF-8' http-equiv='Content-Type'/>
+<link expr:href='data:view.url.canonical' rel='canonical'/>
+<link expr:href='data:blog.blogspotFaviconUrl' rel='icon' type='image/x-icon'/>
+<data:blog.feedLinks/>
+<meta content='website' property='og:type'/>
+<meta expr:content='data:view.url.canonical' property='og:url'/>
+<meta expr:content='data:blog.title' property='og:title'/>
+<meta content='D&amp;D, Warhammer и други кампании' name='description'/>
+<meta content='D&amp;D, Warhammer и други кампании' property='og:description'/>
+<meta content='https://mushmulcho.github.io/koftarant/share/goblin.jpg' property='og:image'/>
+<meta content='500' property='og:image:width'/>
+<meta content='336' property='og:image:height'/>
+<meta content='summary_large_image' name='twitter:card'/>
+</b:if>
+<link href='https://fonts.googleapis.com' rel='preconnect'/>
+<link crossorigin='anonymous' href='https://fonts.gstatic.com' rel='preconnect'/>
+<script>//<![CDATA[
+/*HEAD_JS*/
+//]]></script>
+<b:skin><![CDATA[/* The theme's styles are in the <style> below. */]]></b:skin>
+<style>/*<![CDATA[*/
+/*CSS*/
+/*]]>*/</style>
+<!--DEFAULTMARKUPS-->
+</head>
+<body>
+<header class='top'>
+  <div class='in'>
+    <h1><a expr:href='data:blog.homepageUrl'><data:blog.title/></a></h1>
+    <p class='sub'>D&amp;D, Warhammer и други кампании</p>
+  </div>
+  <div class='themes'>
+    <button aria-expanded='false' aria-haspopup='true' id='theme-btn' type='button'>◐ Тема</button>
+    <ul hidden='hidden' id='theme-list' role='menu'><li><button data-t='signal' type='button'>Сигнал</button></li></ul>
+  </div>
+</header>
+
+<div class='layout'>
+  <aside class='side'>
+    <details class='camps'>
+      <summary>Кампании</summary>
+      <a class='camp all' expr:href='data:blog.homepageUrl'>Всички публикации</a>
+      <!--SECTION:sidebar_bottom-->
+    </details>
+    <details class='camps archive' data-k='archive'>
+      <summary>Архив по години</summary>
+      <div class='arch-list'><p class='wait'>Зареждане…</p></div>
+    </details>
+  </aside>
+
+  <main class='content'>
+    <form class='search' expr:action='data:blog.searchUrl' method='get'>
+      <input aria-label='Търсене' id='q' name='q' placeholder='Търси име, място, NPC…' type='search'/>
+    </form>
+    <!--SECTION:page_body-->
+  </main>
+</div>
+
+<footer>Цялото съдържание е архивирано и в <a href='https://mushmulcho.github.io/koftarant/'>архива с търсачка</a>.</footer>
+
+<!-- Blogger's other widgets: kept because Blogger refuses a theme without them, never shown. -->
+<div class='unused' hidden='hidden'>
+  <!--OTHER_SECTIONS-->
+</div>
+
+<script>//<![CDATA[
+/*BODY_JS*/
+//]]></script>
+</body>
+</html>
