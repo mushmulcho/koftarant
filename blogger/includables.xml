@@ -15,14 +15,16 @@
         </b:if>
       </b:loop>
     </div>
-    <nav class='pager'>
-      <b:if cond='data:newerPageUrl'>
-        <a class='newer' expr:href='data:newerPageUrl'>← По-нови</a>
-      </b:if>
-      <b:if cond='data:olderPageUrl'>
-        <a class='older' expr:href='data:olderPageUrl'>По-стари →</a>
-      </b:if>
-    </nav>
+    <b:if cond='data:view.isMultipleItems'>
+      <nav class='pager'>
+        <b:if cond='data:newerPageUrl'>
+          <a class='newer' expr:href='data:newerPageUrl'>← По-нови</a>
+        </b:if>
+        <b:if cond='data:olderPageUrl'>
+          <a class='older' expr:href='data:olderPageUrl'>По-стари →</a>
+        </b:if>
+      </nav>
+    </b:if>
   </b:includable>
   <b:includable id='postItem' var='post'>
     <div class='item' expr:data-title='data:post.title'>
@@ -31,13 +33,16 @@
       <div class='snip'><b:include data='post' name='postSnippet'/></div>
     </div>
   </b:includable>
+  <b:includable id='postNav'>
+    <nav class='postnav'>
+      <b:if cond='data:olderPageUrl'><a class='back' expr:href='data:olderPageUrl'>← Предишна</a></b:if>
+      <a class='back' expr:href='data:blog.homepageUrl'>Към всички</a>
+      <b:if cond='data:newerPageUrl'><a class='back next' expr:href='data:newerPageUrl'>Следваща →</a></b:if>
+    </nav>
+  </b:includable>
   <b:includable id='postFull' var='post'>
     <article class='one' expr:data-title='data:post.title'>
-      <nav class='postnav'>
-        <b:if cond='data:olderPageUrl'><a class='back' expr:href='data:olderPageUrl'>← Предишна</a></b:if>
-        <a class='back' expr:href='data:blog.homepageUrl'>Към всички</a>
-        <b:if cond='data:newerPageUrl'><a class='back next' expr:href='data:newerPageUrl'>Следваща →</a></b:if>
-      </nav>
+      <b:include name='postNav'/>
       <h2 class='t'><data:post.title/></h2>
       <div class='meta'><data:post.date/> · <span class='by'><data:post.author.name/></span></div>
       <b:if cond='data:post.labels'>
@@ -48,6 +53,7 @@
         </div>
       </b:if>
       <div class='body'><data:post.body/></div>
+      <div class='postnav-bottom'><b:include name='postNav'/></div>
       <div class='comments-wrap'>
         <b:include data='post' name='commentPicker'/>
       </div>
