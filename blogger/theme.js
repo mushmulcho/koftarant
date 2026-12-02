@@ -40,8 +40,16 @@
   }
   var all = $('.camp.all');
   if (all && location.pathname === '/' && !location.search) all.className += ' on';
+  // Open on wide screens, unless it was closed on an earlier page (this browser tab only).
   var camps = $('.camps');
-  if (camps && window.innerWidth >= 900) camps.open = true;
+  if (camps) {
+    var saved = null;
+    try { saved = sessionStorage.getItem('camps'); } catch (err) {}
+    camps.open = saved === null ? window.innerWidth >= 900 : saved === "open";
+    camps.addEventListener('toggle', function () {
+      try { sessionStorage.setItem('camps', camps.open ? 'open' : 'closed'); } catch (err) {}
+    });
+  }
 
   // Posts imported from the old blog all belong to the account that imported them;
   // show who really wrote them (from the archive, by title).
