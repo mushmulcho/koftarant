@@ -117,6 +117,7 @@ html[data-theme=plague] .snip{color:#3a362e}
 /* one post */
 .one{max-width:820px}
 .postnav{display:flex;flex-wrap:wrap;gap:.4rem 1.6rem}
+.postnav .next{margin-left:auto}
 .back{display:inline-block;margin-top:.6rem;font:700 .72rem var(--f-ui);letter-spacing:.2em;text-transform:uppercase;text-decoration:none}
 .one h2.t{font:400 clamp(1.8rem,4.5vw,2.8rem)/1.1 var(--f-title);text-transform:uppercase;margin:1rem 0 .6rem}
 html[data-theme=signal] .one h2.t{text-shadow:2px 0 var(--a),-2px 0 var(--a2)}
